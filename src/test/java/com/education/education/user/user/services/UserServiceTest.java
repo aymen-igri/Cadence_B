@@ -50,6 +50,7 @@ class UserServiceTest {
     @Mock private WeeklySessionPlanMapper weeklySessionPlanMapper;
     @InjectMocks private UserService userService;
 
+    // short change for testing sonarcube
     @Test
     void addUser_withNewUser_shouldSaveAndReturnResponse() {
         AddUserRequest request = new AddUserRequest("John", "Doe", EGender.MALE,
