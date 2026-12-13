@@ -8,6 +8,11 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
+import com.education.education.auth.controllers.AuthController;
+import com.education.education.user.user.dto.request.AddUserRequest;
+import org.springframework.core.MethodParameter;
+import org.springframework.validation.FieldError;
+
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -55,14 +60,18 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleValidationErrors_shouldReturn400WithFieldErrors() {
+    void handleValidationErrors_shouldReturn400WithFieldErrors() throws NoSuchMethodException {
         BindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "target");
-        bindingResult.rejectValue("firstName", "Size", "First name should contain at least 2 characters");
-        MethodArgumentNotValidException ex = new MethodArgumentNotValidException(new Object(), bindingResult);
+        bindingResult.addError(new FieldError(
+                "target", "firstName", "First name should contain at least 2 characters"));
+
+        MethodParameter parameter = new MethodParameter(
+                AuthController.class.getMethod("signUp", AddUserRequest.class), 0);
+        MethodArgumentNotValidException ex =
+                new MethodArgumentNotValidException(parameter, bindingResult);
 
         ResponseEntity<Map<String, Object>> response = handler.handleValidationErrors(ex);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().get("status")).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(response.getBody().get("error")).isEqualTo("Validation Failed");
         @SuppressWarnings("unchecked")

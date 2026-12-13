@@ -95,12 +95,13 @@ class UserServiceTest {
                 "john@example.com", "1234567890", "johndoe", "password123");
         User user = new User();
         user.setUsername("johndoe");
+        user.setEmail(request.email());
         User existingEmail = new User();
         existingEmail.setEmail("john@example.com");
 
         when(userMapper.toUser(request)).thenReturn(user);
         when(userRepository.findByUsername("johndoe")).thenReturn(null);
-        when(userRepository.findByEmail("john@example.com")).thenReturn(existingEmail);
+        when(userRepository.findByEmail(request.email())).thenReturn(existingEmail);
 
         assertThatThrownBy(() -> userService.addUser(request))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -227,7 +228,7 @@ class UserServiceTest {
                 "john@example.com", "1234567890", EStatus.ACTIVE
         );
 
-        when(userRepository.searchGeneralUser(any(), any(), any(), any(), any(), any(), any(), any()))
+        when(userRepository.searchGeneralUser(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(userPage);
         when(userMapper.toUserSearchResponse(
                 eq(user.getId()), eq("John"), eq("Doe"), eq(EGender.MALE),

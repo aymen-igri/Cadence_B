@@ -8,6 +8,7 @@ import com.education.education.user.user.entities.User;
 import com.education.education.user.user.enums.EGender;
 import com.education.education.user.user.enums.EStatus;
 import com.education.education.user.user.repositories.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,6 +33,13 @@ class AuthUtilsTest {
     @Mock private UserRepository userRepository;
     @InjectMocks private AuthUtils authUtils;
 
+    @BeforeEach
+    void setUp() throws ReflectiveOperationException {
+        var secretField = AuthUtils.class.getDeclaredField("mySecret");
+        secretField.setAccessible(true);
+        secretField.set(authUtils, TEST_SECRET);
+    }
+
     @Test
     void verifyDecodedJwtToken_withValidToken_shouldReturnDecodedJWT() {
         Algorithm algorithm = Algorithm.HMAC256(TEST_SECRET);
@@ -39,11 +47,6 @@ class AuthUtilsTest {
                 .withSubject("johndoe")
                 .withClaim("roles", List.of("ROLE_GENERAL_USER"))
                 .sign(algorithm);
-
-        // Use reflection to set the private mySecret field
-        var secretField = AuthUtils.class.getDeclaredField("mySecret");
-        secretField.setAccessible(true);
-        secretField.set(authUtils, TEST_SECRET);
 
         DecodedJWT decoded = authUtils.verifyDecodedJwtToken(token);
 
@@ -54,9 +57,6 @@ class AuthUtilsTest {
 
     @Test
     void verifyDecodedJwtToken_withInvalidToken_shouldThrowException() {
-        var secretField = AuthUtils.class.getDeclaredField("mySecret");
-        secretField.setAccessible(true);
-        secretField.set(authUtils, TEST_SECRET);
 
         assertThatThrownBy(() -> authUtils.verifyDecodedJwtToken("invalid.token.string"))
                 .isInstanceOf(RuntimeException.class);
@@ -81,10 +81,6 @@ class AuthUtilsTest {
         );
 
         when(userRepository.findByUsername("johndoe")).thenReturn(user);
-
-        var secretField = AuthUtils.class.getDeclaredField("mySecret");
-        secretField.setAccessible(true);
-        secretField.set(authUtils, TEST_SECRET);
 
         SignUpDTOResponse result = authUtils.generateTokenResponse(userDetails);
 

@@ -69,7 +69,7 @@ class UserControllerTest {
     }
 
     @Test
-    void changePFP_withEmptyFile_shouldReturnBadRequest() {
+    void changePFP_withEmptyFile_shouldReturnBadRequest() throws Exception {
         UserDetails userDetails = org.springframework.security.core.userdetails.User.withUsername("johndoe")
                 .password("password").roles("USER").build();
         MultipartFile emptyFile = mock(MultipartFile.class);

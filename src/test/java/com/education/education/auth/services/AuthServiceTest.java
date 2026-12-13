@@ -6,6 +6,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.education.education.auth.deo.responses.SignUpDTOResponse;
 import com.education.education.auth.utils.AuthUtils;
+import com.education.education.user.role.entities.Role;
 import com.education.education.user.user.dto.request.AddUserRequest;
 import com.education.education.user.user.dto.response.AddUserResponse;
 import com.education.education.user.user.entities.User;
@@ -19,7 +20,6 @@ import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.WriteListener;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -50,11 +50,6 @@ class AuthServiceTest {
     @Mock private UserService userService;
     @InjectMocks private AuthService authService;
 
-    @BeforeEach
-    void setUp() {
-        when(authUtils.getMySecret()).thenReturn(TEST_SECRET);
-    }
-
     @Test
     void signUp_shouldReturnValidTokensAndUserInfo() {
         AddUserRequest request = new AddUserRequest(
@@ -67,6 +62,7 @@ class AuthServiceTest {
                 "1234567890", "johndoe", EStatus.ACTIVE, null
         );
         when(userService.createUser(request, "ROLE_GENERAL_USER")).thenReturn(addUserResponse);
+        when(authUtils.getMySecret()).thenReturn(TEST_SECRET);
 
         SignUpDTOResponse result = authService.signUp(request);
 
@@ -106,6 +102,10 @@ class AuthServiceTest {
         user.setPassword("encoded-password");
         user.setStatus(EStatus.ACTIVE);
 
+        Role role = new Role();
+        role.setRole("ROLE_GENERAL_USER");
+        user.setRole(List.of(role));
+
         Algorithm algorithm = Algorithm.HMAC256(TEST_SECRET);
         String refreshToken = JWT.create().withSubject(username).sign(algorithm);
 
@@ -120,6 +120,7 @@ class AuthServiceTest {
         when(response.getOutputStream()).thenReturn(outputStream);
 
         when(userRepository.findByUsername(username)).thenReturn(user);
+        when(authUtils.getMySecret()).thenReturn(TEST_SECRET);
 
         authService.refreshToken(request, response);
 
@@ -131,6 +132,7 @@ class AuthServiceTest {
         String accessToken = extractJsonField(responseBody, "accessToken");
         DecodedJWT decoded = verifier.verify(accessToken);
         assertThat(decoded.getSubject()).isEqualTo(username);
+        assertThat(decoded.getClaim("roles").asList(String.class)).containsExactly("ROLE_GENERAL_USER");
     }
 
     @Test
@@ -151,6 +153,7 @@ class AuthServiceTest {
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
         when(request.getInputStream()).thenReturn(jsonInputStream(requestBody));
+        when(authUtils.getMySecret()).thenReturn(TEST_SECRET);
 
         assertThatThrownBy(() -> authService.refreshToken(request, response))
                 .isInstanceOf(AccessDeniedException.class);
