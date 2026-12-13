@@ -31,5 +31,5 @@ jobs:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: >
           ./mvnw.cmd -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
-          -Dsonar.projectKey=cadence
-          -Dsonar.projectName=Cadence
+          '-Dsonar.projectKey=cadence'
+          '-Dsonar.projectName=Cadence'
